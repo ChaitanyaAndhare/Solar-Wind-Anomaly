@@ -339,7 +339,7 @@ with tab1:
 with tab2:
     st.subheader("Single-Event Diagnostic Analysis")
     st.markdown(
-        "<div class='section-caption'>Inspect individual anomalous intervals with a +/- 24-hour context window, "
+        "<div class='section-caption'>Inspecting individual anomalous intervals with a +/- 24-hour context window, "
         "automated physical classification rationale, and per-model trigger rates.</div>",
         unsafe_allow_html=True,
     )

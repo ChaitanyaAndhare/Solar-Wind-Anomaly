@@ -1,0 +1,5 @@
+,flag_mahal,flag_iforest,flag_lof,flag_ae
+flag_mahal,1.0,0.527,0.283,0.456
+flag_iforest,0.527,1.0,0.231,0.329
+flag_lof,0.283,0.231,1.0,0.309
+flag_ae,0.456,0.329,0.309,1.0

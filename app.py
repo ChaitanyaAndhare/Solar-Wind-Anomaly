@@ -1,99 +1,186 @@
-import numpy as np
-import pandas as pd
 import streamlit as st
+import pandas as pd
 import plotly.graph_objects as go
 import plotly.express as px
 from plotly.subplots import make_subplots
 
 # =========================================================
-# PAGE CONFIGURATION & HIGH-CONTRAST DESIGN SYSTEM
+# PAGE CONFIG & MODERN DARK THEME CSS
 # =========================================================
 st.set_page_config(
-    page_title="Solar Wind Anomaly Detection Framework",
+    page_title="Solar Wind Anomaly Monitor",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 st.markdown(
     """
     <style>
+        /* Base canvas */
+        .stApp {
+            background-color: #090D16;
+            color: #E2E8F0;
+            font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+        }
+        [data-testid="stSidebar"] { display: none; }
         .block-container {
-            padding-top: 1.5rem;
-            padding-bottom: 2.5rem;
+            max-width: 1400px;
+            padding-top: 2rem;
+            padding-bottom: 3rem;
         }
-        div[data-testid="stMetric"] {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.09);
-            border-radius: 8px;
-            padding: 12px 16px;
+
+        /* Hero Header */
+        .hero-wrap {
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.08) 0%, rgba(15, 23, 42, 0.4) 60%, rgba(167, 139, 250, 0.06) 100%);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            border-radius: 14px;
+            padding: 24px 28px;
+            margin-bottom: 1.5rem;
         }
-        div[data-testid="stMetricLabel"] {
-            font-size: 0.78rem;
+        .hero-kicker {
+            font-size: 0.74rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: #9CA3AF;
+            color: #38BDF8;
+            margin-bottom: 6px;
         }
-        .banner-severe {
-            background: rgba(244, 63, 94, 0.09);
-            border-left: 3px solid #F43F5E;
-            padding: 12px 16px;
-            border-radius: 4px;
-            font-size: 0.92rem;
-            line-height: 1.55;
-            margin: 0.5rem 0 1rem 0;
+        .hero-title {
+            font-size: 1.85rem;
+            font-weight: 700;
+            color: #F8FAFC;
+            letter-spacing: -0.02em;
+            margin: 0 0 6px 0;
         }
-        .banner-moderate {
-            background: rgba(56, 189, 248, 0.09);
-            border-left: 3px solid #38BDF8;
-            padding: 12px 16px;
-            border-radius: 4px;
-            font-size: 0.92rem;
-            line-height: 1.55;
-            margin: 0.5rem 0 1rem 0;
+        .hero-sub {
+            font-size: 0.94rem;
+            color: #94A3B8;
+            margin: 0;
         }
-        .banner-quiet {
-            background: rgba(52, 211, 153, 0.09);
-            border-left: 3px solid #34D399;
-            padding: 12px 16px;
-            border-radius: 4px;
-            font-size: 0.92rem;
-            line-height: 1.55;
-            margin: 0.5rem 0 1rem 0;
+
+        /* KPI Cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 14px;
+            margin-bottom: 1.6rem;
         }
-        .analytical-card {
-            background: rgba(255, 255, 255, 0.025);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 8px;
+        .kpi-card {
+            background: #111827;
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            border-radius: 12px;
             padding: 16px 18px;
+        }
+        .kpi-label {
+            font-size: 0.74rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #94A3B8;
+            margin-bottom: 6px;
+        }
+        .kpi-val {
+            font-size: 1.55rem;
+            font-weight: 700;
+            color: #F8FAFC;
+            line-height: 1.15;
+        }
+        .kpi-note {
+            font-size: 0.78rem;
+            color: #64748B;
+            margin-top: 4px;
+        }
+        .kpi-accent { color: #F43F5E; }
+
+        /* Modern Pill Tabs */
+        .stTabs [data-baseweb="tab-list"] {
+            gap: 8px;
+            background: #111827;
+            padding: 6px;
+            border-radius: 12px;
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            margin-bottom: 1.4rem;
+        }
+        .stTabs [data-baseweb="tab"] {
+            height: 38px;
+            border-radius: 8px;
+            padding: 0 18px;
+            color: #94A3B8;
+            font-weight: 500;
+            font-size: 0.9rem;
+            border: none;
+        }
+        .stTabs [aria-selected="true"] {
+            background-color: #1E293B !important;
+            color: #F8FAFC !important;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.35);
+        }
+        .stTabs [data-baseweb="tab-highlight"] { display: none; }
+
+        /* Verdict & Info Banners */
+        .verdict {
+            border-radius: 10px;
+            padding: 14px 18px;
+            font-size: 0.92rem;
+            line-height: 1.55;
+            margin: 0.6rem 0 1.2rem 0;
+        }
+        .v-severe {
+            background: rgba(244, 63, 94, 0.08);
+            border: 1px solid rgba(244, 63, 94, 0.28);
+            border-left: 4px solid #F43F5E;
+        }
+        .v-moderate {
+            background: rgba(56, 189, 248, 0.08);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-left: 4px solid #38BDF8;
+        }
+        .v-quiet {
+            background: rgba(16, 185, 129, 0.08);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            border-left: 4px solid #10B981;
+        }
+
+        /* Clean Info Cards */
+        .info-card {
+            background: #111827;
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            border-radius: 12px;
+            padding: 18px 20px;
             height: 100%;
             font-size: 0.9rem;
-            line-height: 1.55;
-            margin-bottom: 0.8rem;
+            line-height: 1.6;
+            color: #CBD5E1;
+            margin-bottom: 12px;
         }
-        .card-header {
+        .info-card-title {
+            font-size: 0.8rem;
             font-weight: 600;
-            font-size: 0.84rem;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.06em;
             color: #38BDF8;
             margin-bottom: 8px;
         }
-        .section-caption {
-            color: #9CA3AF;
-            font-size: 0.88rem;
-            margin-top: -0.35rem;
-            margin-bottom: 1rem;
-        }
-        .ref-badge {
+        .pill-badge {
             display: inline-block;
-            background: rgba(56, 189, 248, 0.14);
-            border: 1px solid rgba(56, 189, 248, 0.4);
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.35);
             color: #7DD3FC;
-            padding: 3px 10px;
+            padding: 4px 12px;
             border-radius: 999px;
             font-size: 0.8rem;
             font-weight: 500;
-            margin-bottom: 0.75rem;
+            margin-bottom: 0.9rem;
+        }
+        .sec-title {
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: #F8FAFC;
+            margin: 0.4rem 0 0.25rem 0;
+        }
+        .sec-desc {
+            font-size: 0.88rem;
+            color: #94A3B8;
+            margin-bottom: 1rem;
         }
     </style>
     """,
@@ -102,7 +189,7 @@ st.markdown(
 
 
 @st.cache_data
-def load_datasets():
+def load_data():
     df = pd.read_csv(
         "processed_solar_wind_advanced.csv",
         parse_dates=["timestamp"],
@@ -117,288 +204,210 @@ def load_datasets():
     return df, cat, jac, lag
 
 
-df, cat, jac, lag = load_datasets()
+df, cat, jac, lag = load_data()
+
+
+def style_plotly(fig, height=420):
+    fig.update_layout(
+        height=height,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(17, 24, 39, 0.65)",
+        font=dict(color="#CBD5E1", size=12),
+        hovermode="x unified",
+        margin=dict(l=48, r=20, t=48, b=36),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="right",
+            x=1,
+            bgcolor="rgba(0,0,0,0)",
+        ),
+    )
+    fig.update_xaxes(gridcolor="rgba(148,163,184,0.08)", zeroline=False)
+    fig.update_yaxes(gridcolor="rgba(148,163,184,0.08)", zeroline=False)
+    return fig
+
 
 # =========================================================
-# SIDEBAR NAVIGATION
+# HERO HEADER & KPI RIBBON
 # =========================================================
-st.sidebar.title("Navigation")
-page = st.sidebar.radio(
-    "Select Section",
-    [
-        "1. Executive Overview & EDA",
-        "2. Time-Series Telemetry",
-        "3. Event Diagnostics",
-        "4. Model & Lead-Time Evaluation",
-        "5. Anomalous Interval Catalogue",
-        "6. Appendix & Terminology Guide",
-    ],
-    label_visibility="collapsed",
+intense_count = int((cat["min_Dst_plus6h"] <= -100).sum())
+moderate_count = int(((cat["min_Dst_plus6h"] > -100) & (cat["min_Dst_plus6h"] <= -50)).sum())
+peak_ev = cat.sort_values("min_Dst_plus6h").iloc[0]
+
+st.markdown(
+    """
+    <div class="hero-wrap">
+        <div class="hero-kicker">Space Weather Analytics  •  NASA OMNIWeb & WDC Kyoto (2023 – 2026)</div>
+        <div class="hero-title">Solar Wind Anomaly Monitor</div>
+        <div class="hero-sub">
+            Automated detection of unusual solar wind events using four complementary statistical and machine learning models,
+            cross-checked against Earth's geomagnetic storm response.
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
 )
 
-st.sidebar.markdown("---")
-st.sidebar.caption(
-    "**Dataset:** NASA OMNIWeb Hourly + WDC Kyoto Dst  \n"
-    "**Coverage:** Jan 2023 – Oct 2026  \n"
-    "**Records:** 33,204 cleaned hourly points  \n"
-    "**Architecture:** 4-Model Unsupervised Ensemble"
+st.markdown(
+    f"""
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">Hourly Records</div>
+            <div class="kpi-val">{len(df):,}</div>
+            <div class="kpi-note">Cleaned (Jan 2023 – Oct 2026)</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Detected Events</div>
+            <div class="kpi-val">{len(cat)}</div>
+            <div class="kpi-note">Continuous anomaly intervals</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Intense Storms</div>
+            <div class="kpi-val kpi-accent">{intense_count}</div>
+            <div class="kpi-note">Dst at or below -100 nT</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Moderate Storms</div>
+            <div class="kpi-val">{moderate_count}</div>
+            <div class="kpi-note">Dst between -50 and -100 nT</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Strongest Storm</div>
+            <div class="kpi-val kpi-accent">{int(peak_ev['min_Dst_plus6h'])} nT</div>
+            <div class="kpi-note">{peak_ev['start_time'].strftime('%b %d, %Y')}</div>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
 )
 
 # =========================================================
-# PAGE 1: EXECUTIVE OVERVIEW & EDA
+# CLEAN 5-TAB NAVIGATION
 # =========================================================
-if page == "1. Executive Overview & EDA":
-    st.title("Solar Wind Anomaly Detection & Geoeffectiveness Framework")
-    st.markdown(
-        "<div class='section-caption'>Automated computational framework identifying unusual interplanetary "
-        "solar wind variations and evaluating their geomagnetic impact on Earth's magnetosphere.</div>",
-        unsafe_allow_html=True,
-    )
-
-    intense_count = int((cat["min_Dst_plus6h"] <= -100).sum())
-    moderate_count = int(((cat["min_Dst_plus6h"] > -100) & (cat["min_Dst_plus6h"] <= -50)).sum())
-    peak_event = cat.sort_values("min_Dst_plus6h").iloc[0]
-
-    k1, k2, k3, k4, k5 = st.columns(5)
-    k1.metric("Hourly Observations", f"{len(df):,}", "Post-QC & interpolation")
-    k2.metric("Anomalous Intervals", f"{len(cat)}", "Continuous events")
-    k3.metric("Intense Storms", f"{intense_count}", "Dst <= -100 nT")
-    k4.metric("Moderate Storms", f"{moderate_count}", "-100 < Dst <= -50 nT")
-    k5.metric(
-        "Peak Disturbance (Dst)",
-        f"{int(peak_event['min_Dst_plus6h'])} nT",
-        peak_event["start_time"].strftime("%Y-%m-%d"),
-    )
-
-    st.divider()
-    st.subheader("Exploratory Data Analysis (EDA): Baseline Summary Statistics")
-    st.markdown(
-        "<div class='section-caption'>Summary of the five core solar wind parameters, dynamic flow pressure, "
-        "and geomagnetic Dst index after removing NASA sentinel fill values and interpolating gaps <= 6 hours.</div>",
-        unsafe_allow_html=True,
-    )
-
-    eda_cols = ["Vsw", "Np", "Tp", "B", "Bz", "P_dyn", "Dst"]
-    pretty_col_labels = {
-        "Vsw": "Solar Wind Speed Vsw (km/s)",
-        "Np": "Proton Density Np (cm^-3)",
-        "Tp": "Proton Temperature Tp (K)",
-        "B": "IMF Magnitude B (nT)",
-        "Bz": "North-South IMF Bz GSM (nT)",
-        "P_dyn": "Dynamic Flow Pressure (nPa)",
-        "Dst": "Geomagnetic Dst Index (nT)",
-    }
-
-    stats_rows = []
-    for col in eda_cols:
-        s = df[col]
-        stats_rows.append({
-            "Parameter": pretty_col_labels[col],
-            "Mean": round(s.mean(), 2),
-            "Median": round(s.median(), 2),
-            "Std Dev": round(s.std(), 2),
-            "Min": round(s.min(), 2),
-            "5th Pct": round(s.quantile(0.05), 2),
-            "95th Pct": round(s.quantile(0.95), 2),
-            "Max": round(s.max(), 2),
-        })
-    st.dataframe(pd.DataFrame(stats_rows), use_container_width=True, hide_index=True)
-
-    st.write("")
-    c_left, c_right = st.columns([1.1, 1])
-
-    with c_left:
-        st.subheader("Parameter Distribution Explorer")
-        selected_param = st.selectbox(
-            "Select parameter to inspect distribution:",
-            eda_cols,
-            format_func=lambda x: pretty_col_labels[x],
-        )
-        series = df[selected_param]
-        med_val = series.median()
-        p95_val = series.quantile(0.95)
-        p05_val = series.quantile(0.05)
-
-        fig_hist = px.histogram(
-            df,
-            x=selected_param,
-            nbins=70,
-            color_discrete_sequence=["#38BDF8"],
-            opacity=0.85,
-        )
-        fig_hist.add_vline(x=med_val, line_dash="dash", line_color="#34D399", annotation_text=f"Median: {med_val:.1f}")
-        tail_val = p05_val if selected_param in ("Bz", "Dst") else p95_val
-        tail_lbl = "5th Pct" if selected_param in ("Bz", "Dst") else "95th Pct"
-        fig_hist.add_vline(x=tail_val, line_dash="dot", line_color="#F43F5E", annotation_text=f"{tail_lbl}: {tail_val:.1f}")
-        fig_hist.update_layout(
-            height=380,
-            template="plotly_dark",
-            xaxis_title=pretty_col_labels[selected_param],
-            yaxis_title="Hourly Count",
-            margin=dict(l=40, r=20, t=30, b=40),
-        )
-        st.plotly_chart(fig_hist, use_container_width=True)
-        st.markdown(
-            "<div class='banner-moderate'><b>Distribution Insight:</b> Solar wind parameters (especially "
-            "B, Np, Tp, and P_dyn) are strongly right-skewed with heavy storm tails. This skewness is why "
-            "robust scaling and non-parametric / shrinkage-based detectors outperform naive Gaussian thresholds.</div>",
-            unsafe_allow_html=True,
-        )
-
-    with c_right:
-        st.subheader("Multivariate Correlation Matrix")
-        corr_df = df[eda_cols].corr()
-        fig_corr = px.imshow(
-            corr_df,
-            text_auto=".2f",
-            color_continuous_scale="RdBu_r",
-            zmin=-1,
-            zmax=1,
-            aspect="auto",
-        )
-        fig_corr.update_layout(
-            height=435,
-            template="plotly_dark",
-            margin=dict(l=20, r=20, t=30, b=20),
-        )
-        st.plotly_chart(fig_corr, use_container_width=True)
-        st.markdown(
-            "<div class='banner-moderate'><b>Correlation Insight:</b> Proton temperature correlates positively "
-            "with velocity (ambient expansion law), while Dst correlates most strongly with magnetic field strength "
-            "(negative) and southward Bz (positive correlation with negative Bz).</div>",
-            unsafe_allow_html=True,
-        )
+tab_time, tab_inspect, tab_models, tab_data, tab_glossary = st.tabs([
+    "Timeline",
+    "Storm Inspector",
+    "Models & Lead-Time",
+    "Catalogue & Data Summary",
+    "Glossary",
+])
 
 # ---------------------------------------------------------
-# PAGE 2: TIME-SERIES TELEMETRY
+# TAB 1: TIMELINE
 # ---------------------------------------------------------
-elif page == "2. Time-Series Telemetry":
-    st.title("Time-Series Telemetry & Model Overlay")
-    st.markdown(
-        "<div class='section-caption'>Compare statistical and machine learning anomaly detections side-by-side "
-        "across solar wind plasma parameters and Earth's geomagnetic response.</div>",
-        unsafe_allow_html=True,
-    )
-
-    # Contextual controls in sidebar
-    st.sidebar.markdown("---")
-    st.sidebar.subheader("Telemetry Controls")
-
+with tab_time:
     presets = {
         "May 2024 G5 Superstorm": ("2024-05-05", "2024-05-18"),
-        "October 2024 Severe Storm": ("2024-10-05", "2024-10-16"),
-        "January 2026 High-Speed ICME": ("2026-01-15", "2026-01-25"),
-        "November 2025 Major Storm": ("2025-11-08", "2025-11-18"),
-        "April 2023 Classic ICME": ("2023-04-19", "2023-04-28"),
-        "Custom Date Range": None,
+        "Oct 2024 Severe Storm": ("2024-10-05", "2024-10-16"),
+        "Jan 2026 High-Speed ICME": ("2026-01-15", "2026-01-25"),
+        "Nov 2025 Major Storm": ("2025-11-08", "2025-11-18"),
+        "Apr 2023 Classic ICME": ("2023-04-19", "2023-04-28"),
+        "Custom Date Window": None,
     }
-    preset_name = st.sidebar.radio("Observation Window", list(presets.keys()), index=0)
+    overlay_map = {
+        "Ensemble Consensus (>= 2/4)": ("is_anomaly", "#F43F5E", "circle", 6),
+        "Mahalanobis (Statistical)": ("flag_mahal", "#38BDF8", "diamond-open", 7),
+        "Isolation Forest (ML)": ("flag_iforest", "#F59E0B", "x", 6),
+        "Local Outlier Factor (ML)": ("flag_lof", "#10B981", "triangle-up", 6),
+        "Autoencoder (Neural Net)": ("flag_ae", "#A78BFA", "square-open", 7),
+    }
 
-    if presets[preset_name] is not None:
-        s_str, e_str = presets[preset_name]
+    # Clean inline control bar
+    c_p, c_d, c_m, c_b = st.columns([1.4, 1.4, 2.0, 0.8])
+    preset_sel = c_p.selectbox("Storm Preset", list(presets.keys()), index=0)
+
+    if presets[preset_sel] is not None:
+        s_str, e_str = presets[preset_sel]
         start_d, end_d = pd.to_datetime(s_str).date(), pd.to_datetime(e_str).date()
+        c_d.date_input("Date Window (UTC)", value=(start_d, end_d), disabled=True)
     else:
-        picked = st.sidebar.date_input(
-            "Start & End Dates (UTC)",
+        picked = c_d.date_input(
+            "Date Window (UTC)",
             value=(pd.to_datetime("2024-05-01").date(), pd.to_datetime("2024-05-20").date()),
             min_value=df.index.min().date(),
             max_value=df.index.max().date(),
         )
         start_d, end_d = picked if len(picked) == 2 else (picked[0], picked[0])
 
-    overlay_options = {
-        "Ensemble Consensus (>=2/4)": ("is_anomaly", "#F43F5E", "circle", 6),
-        "Mahalanobis (Statistical)": ("flag_mahal", "#38BDF8", "diamond-open", 7),
-        "Isolation Forest (ML)": ("flag_iforest", "#F59E0B", "x", 6),
-        "Local Outlier Factor (ML)": ("flag_lof", "#34D399", "triangle-up", 6),
-        "MLP Autoencoder (ML)": ("flag_ae", "#A78BFA", "square-open", 7),
-    }
-    selected_overlays = st.sidebar.multiselect(
-        "Compare Detection Overlays",
-        list(overlay_options.keys()),
-        default=["Ensemble Consensus (>=2/4)", "Mahalanobis (Statistical)"],
+    selected_overlays = c_m.multiselect(
+        "Compare Model Flags",
+        list(overlay_map.keys()),
+        default=["Ensemble Consensus (>= 2/4)", "Mahalanobis (Statistical)"],
     )
-    show_bands = st.sidebar.checkbox("Shade Continuous Consensus Intervals", value=True)
+    c_b.write("")
+    c_b.write("")
+    show_bands = c_b.checkbox("Shade Events", value=True)
 
     sub = df.loc[str(start_d):str(end_d)]
     in_win = cat[(cat["end_time"] >= pd.Timestamp(start_d)) & (cat["start_time"] <= pd.Timestamp(end_d))]
 
     if sub.empty:
-        st.warning("No valid observations exist in the selected date window.")
+        st.warning("No observations found in this date range.")
     else:
-        win_min_dst = int(sub["Dst"].min())
-        win_max_v = round(sub["Vsw"].max(), 1)
-        win_max_b = round(sub["B"].max(), 1)
-        win_min_bz = round(sub["Bz"].min(), 1)
+        w_dst = int(sub["Dst"].min())
+        w_v = round(sub["Vsw"].max(), 1)
+        w_b = round(sub["B"].max(), 1)
+        w_bz = round(sub["Bz"].min(), 1)
         n_ev = len(in_win)
 
-        if win_min_dst <= -100:
-            dominant_type = in_win["probable_type"].mode().iloc[0] if n_ev > 0 else "Major Disturbance"
+        if w_dst <= -100:
+            dom = in_win["probable_type"].mode().iloc[0] if n_ev > 0 else "Major Storm"
             st.markdown(
-                f"<div class='banner-severe'><b>Window Assessment ({start_d} to {end_d}) — Intense Storming:</b> "
-                f"Detected <b>{n_ev} continuous anomalous interval(s)</b>. Peak speed reached <b>{win_max_v} km/s</b>, "
-                f"IMF peaked at <b>{win_max_b} nT</b>, and southward Bz deflected to <b>{win_min_bz} nT</b>, driving an "
-                f"intense geomagnetic depression (<b>min Dst = {win_min_dst} nT</b>, predominantly <b>{dominant_type}</b>).</div>",
+                f"<div class='verdict v-severe'><b>Window Summary — Intense Storm Activity:</b> "
+                f"Between <b>{start_d}</b> and <b>{end_d}</b>, the system flagged <b>{n_ev} event(s)</b>. "
+                f"Solar wind speed peaked at <b>{w_v} km/s</b> with magnetic field strength reaching <b>{w_b} nT</b> "
+                f"and turning sharply southward (<b>Bz = {w_bz} nT</b>). Earth's magnetic field dropped to "
+                f"<b>Dst = {w_dst} nT</b>, primarily matching a <b>{dom}</b>.</div>",
                 unsafe_allow_html=True,
             )
-        elif win_min_dst <= -50:
+        elif w_dst <= -50:
             st.markdown(
-                f"<div class='banner-moderate'><b>Window Assessment ({start_d} to {end_d}) — Moderate Disturbance:</b> "
-                f"Contains <b>{n_ev} flagged interval(s)</b> with peak Vsw <b>{win_max_v} km/s</b>, peak B <b>{win_max_b} nT</b>, "
-                f"and <b>min Dst = {win_min_dst} nT</b>.</div>",
+                f"<div class='verdict v-moderate'><b>Window Summary — Moderate Storm Activity:</b> "
+                f"Detected <b>{n_ev} event(s)</b> with peak speed <b>{w_v} km/s</b>, peak magnetic field "
+                f"<b>{w_b} nT</b>, and a moderate geomagnetic dip to <b>Dst = {w_dst} nT</b>.</div>",
                 unsafe_allow_html=True,
             )
         else:
             st.markdown(
-                f"<div class='banner-quiet'><b>Window Assessment ({start_d} to {end_d}) — Geomagnetically Quiet:</b> "
-                f"Although <b>{n_ev} minor solar wind anomaly interval(s)</b> occurred, Earth's magnetosphere remained "
-                f"undisturbed (<b>min Dst = {win_min_dst} nT</b>).</div>",
+                f"<div class='verdict v-quiet'><b>Window Summary — Quiet Conditions:</b> "
+                f"Although <b>{n_ev} minor solar wind shift(s)</b> were flagged, Earth's magnetic field "
+                f"stayed calm (<b>min Dst = {w_dst} nT</b>, above the -50 nT storm line).</div>",
                 unsafe_allow_html=True,
             )
 
         fig = make_subplots(
-            rows=5,
+            rows=4,
             cols=1,
             shared_xaxes=True,
-            vertical_spacing=0.04,
-            row_heights=[0.23, 0.22, 0.18, 0.20, 0.17],
+            vertical_spacing=0.05,
+            row_heights=[0.28, 0.26, 0.22, 0.24],
             subplot_titles=(
-                "Solar Wind Bulk Velocity Vsw (km/s) with Model Anomaly Overlays",
-                "IMF Magnitude B & North-South Component Bz GSM (nT)",
-                "Proton Number Density Np (cm^-3)",
-                "Geomagnetic Dst Index (nT)",
-                "4-Model Ensemble Anomaly Score (0-1)",
+                "Solar Wind Speed Vsw (km/s) & Flagged Anomalies",
+                "Magnetic Field Strength B & Southward Component Bz (nT)",
+                "Proton Density Np (protons / cm^3)",
+                "Earth Geomagnetic Response — Dst Index (nT)",
             ),
         )
 
-        fig.add_trace(go.Scatter(x=sub.index, y=sub["Vsw"], name="Vsw", line=dict(color="#94A3B8", width=1.6)), row=1, col=1)
-        fig.add_trace(go.Scatter(x=sub.index, y=sub["B"], name="B (Total)", line=dict(color="#F59E0B", width=1.6)), row=2, col=1)
-        fig.add_trace(go.Scatter(x=sub.index, y=sub["Bz"], name="Bz (GSM)", line=dict(color="#F43F5E", width=1.5)), row=2, col=1)
-        fig.add_hline(y=-10, line_dash="dot", line_color="rgba(244,63,94,0.45)", row=2, col=1)
-        fig.add_trace(go.Scatter(x=sub.index, y=sub["Np"], name="Np", line=dict(color="#34D399", width=1.6)), row=3, col=1)
-        fig.add_trace(go.Scatter(x=sub.index, y=sub["Dst"], name="Dst", line=dict(color="#A78BFA", width=1.8)), row=4, col=1)
-        fig.add_hline(y=-100, line_dash="dash", line_color="#F43F5E", annotation_text="Intense (-100 nT)", row=4, col=1)
-        fig.add_trace(
-            go.Scatter(
-                x=sub.index,
-                y=sub["ensemble_score"],
-                name="Ensemble Score",
-                fill="tozeroy",
-                line=dict(color="#FB923C", width=1.4),
-            ),
-            row=5,
-            col=1,
-        )
+        fig.add_trace(go.Scatter(x=sub.index, y=sub["Vsw"], name="Speed (Vsw)", line=dict(color="#64748B", width=1.6)), row=1, col=1)
+        fig.add_trace(go.Scatter(x=sub.index, y=sub["B"], name="Total Field (B)", line=dict(color="#F59E0B", width=1.6)), row=2, col=1)
+        fig.add_trace(go.Scatter(x=sub.index, y=sub["Bz"], name="North-South (Bz)", line=dict(color="#F43F5E", width=1.5)), row=2, col=1)
+        fig.add_hline(y=-10, line_dash="dot", line_color="rgba(244,63,94,0.4)", row=2, col=1)
+        fig.add_trace(go.Scatter(x=sub.index, y=sub["Np"], name="Density (Np)", line=dict(color="#10B981", width=1.6)), row=3, col=1)
+        fig.add_trace(go.Scatter(x=sub.index, y=sub["Dst"], name="Dst Index", line=dict(color="#A78BFA", width=1.9)), row=4, col=1)
+        fig.add_hline(y=-100, line_dash="dash", line_color="#F43F5E", annotation_text="Intense Storm (-100 nT)", row=4, col=1)
 
-        for ov_name in selected_overlays:
-            col_name, color, sym, sz = overlay_options[ov_name]
+        for ov in selected_overlays:
+            col_name, color, sym, sz = overlay_map[ov]
             anoms = sub[sub[col_name] == 1]
             fig.add_trace(
                 go.Scatter(
                     x=anoms.index,
                     y=anoms["Vsw"],
                     mode="markers",
-                    name=ov_name,
+                    name=ov,
                     marker=dict(color=color, size=sz, symbol=sym, line=dict(width=1.2)),
                 ),
                 row=1,
@@ -410,124 +419,92 @@ elif page == "2. Time-Series Telemetry":
                 fig.add_vrect(
                     x0=max(r["start_time"], pd.Timestamp(start_d)),
                     x1=min(r["end_time"], pd.Timestamp(end_d) + pd.Timedelta(hours=23)),
-                    fillcolor="rgba(244, 63, 94, 0.11)",
+                    fillcolor="rgba(244, 63, 94, 0.10)",
                     line_width=0,
                 )
 
-        fig.update_layout(
-            height=900,
-            template="plotly_dark",
-            hovermode="x unified",
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-            margin=dict(l=55, r=25, t=65, b=35),
-        )
+        style_plotly(fig, height=780)
         st.plotly_chart(fig, use_container_width=True)
 
 # ---------------------------------------------------------
-# PAGE 3: EVENT DIAGNOSTICS
+# TAB 2: STORM INSPECTOR
 # ---------------------------------------------------------
-elif page == "3. Event Diagnostics":
-    st.title("Single-Event Diagnostic Briefing")
+with tab_inspect:
+    st.markdown("<div class='sec-title'>Single-Event Deep Dive</div>", unsafe_allow_html=True)
     st.markdown(
-        "<div class='section-caption'>Deep-dive physical interpretation, classification rationale, "
-        "and per-model detection attribution for any continuous anomalous interval.</div>",
+        "<div class='sec-desc'>Inspect any detected storm with a 24-hour buffer before and after, "
+        "plain-language physical reasoning, and per-model detection rates.</div>",
         unsafe_allow_html=True,
     )
 
     cat_sorted = cat.sort_values("min_Dst_plus6h").reset_index(drop=True)
     labels = [
-        f"{r['start_time'].strftime('%Y-%m-%d %H:%M UTC')}  |  Min Dst: {int(r['min_Dst_plus6h'])} nT  |  {r['probable_type']} ({int(r['duration_hrs'])} hrs)"
+        f"{r['start_time'].strftime('%Y-%m-%d %H:%M UTC')}  —  Dst {int(r['min_Dst_plus6h'])} nT  |  {r['probable_type']} ({int(r['duration_hrs'])} hrs)"
         for _, r in cat_sorted.iterrows()
     ]
-    sel_idx = st.selectbox("Select Anomalous Interval (Ranked by Worst Lagged Dst)", range(len(labels)), format_func=lambda i: labels[i])
+    sel_idx = st.selectbox("Choose a detected event (sorted by storm intensity):", range(len(labels)), format_func=lambda i: labels[i])
     ev = cat_sorted.iloc[sel_idx]
 
-    # Known Solar Cycle 25 reference validation badge
     known_storms = {
-        "2024-05-10": "Confirmed Reference Event: May 2024 G5 Superstorm (NOAA SWPC / Richardson & Cane ICME)",
-        "2024-10-10": "Confirmed Reference Event: October 2024 G4-G5 Severe Storm (NOAA SWPC / ICME)",
-        "2023-04-23": "Confirmed Reference Event: April 2023 G4 Geomagnetic Storm (Richardson & Cane ICME)",
-        "2023-11-05": "Confirmed Reference Event: November 2023 G3 Geomagnetic Storm (ICME / Shock)",
-        "2023-03-23": "Confirmed Reference Event: March 2023 G4 Geomagnetic Storm (Richardson & Cane ICME)",
-        "2024-08-11": "Confirmed Reference Event: August 2024 G4 Geomagnetic Storm (NOAA SWPC ICME)",
-        "2024-12-31": "Confirmed Reference Event: New Year 2025 G4 Geomagnetic Storm (NOAA SWPC ICME)",
+        "2024-05-10": "Verified Historical Event: May 2024 G5 Superstorm (NOAA / Richardson & Cane ICME)",
+        "2024-10-10": "Verified Historical Event: October 2024 G4–G5 Storm (NOAA ICME)",
+        "2023-04-23": "Verified Historical Event: April 2023 G4 Storm (Richardson & Cane ICME)",
+        "2023-11-05": "Verified Historical Event: November 2023 G3 Storm (Shock / ICME)",
+        "2023-03-23": "Verified Historical Event: March 2023 G4 Storm (Richardson & Cane ICME)",
+        "2024-08-11": "Verified Historical Event: August 2024 G4 Storm (NOAA ICME)",
+        "2024-12-31": "Verified Historical Event: New Year 2025 G4 Storm (NOAA ICME)",
     }
-    ev_date_key = ev["start_time"].strftime("%Y-%m-%d")
-    if ev_date_key in known_storms:
-        st.markdown(f"<span class='ref-badge'>{known_storms[ev_date_key]}</span>", unsafe_allow_html=True)
+    d_key = ev["start_time"].strftime("%Y-%m-%d")
+    if d_key in known_storms:
+        st.markdown(f"<span class='pill-badge'>{known_storms[d_key]}</span>", unsafe_allow_html=True)
 
-    c1, c2, c3, c4, c5, c6 = st.columns(6)
-    c1.metric("Classification", ev["probable_type"])
-    c2.metric("Duration", f"{int(ev['duration_hrs'])} hrs")
-    c3.metric("Peak Consensus", f"{int(ev['max_votes'])} / 4")
-    c4.metric("Peak Vsw / B", f"{ev['max_Vsw']} km/s", f"B: {ev['max_B']} nT")
-    c5.metric("Min Bz (GSM)", f"{ev['min_Bz']} nT")
-    c6.metric("Min Tp / Tp_exp", f"{ev['min_Tp_ratio']}", "ICME if < 0.5")
+    # Compact event metrics
+    m1, m2, m3, m4, m5, m6 = st.columns(6)
+    m1.metric("Event Type", ev["probable_type"])
+    m2.metric("Duration", f"{int(ev['duration_hrs'])} hrs")
+    m3.metric("Model Agreement", f"{int(ev['max_votes'])} / 4")
+    m4.metric("Peak Speed", f"{ev['max_Vsw']} km/s")
+    m5.metric("Peak B / Min Bz", f"{ev['max_B']} nT", f"Bz: {ev['min_Bz']} nT")
+    m6.metric("Temp Ratio", f"{ev['min_Tp_ratio']}", "ICME if < 0.5")
 
-    classification_basis = {
-        "Probable ICME": (
-            "Elevated magnetic field strength (B >= 15 nT), deep southward IMF (Bz <= -10 nT), and "
-            "abnormally cool proton temperature (Tp/Tp_exp < 0.6) match the canonical signature of an "
-            "expanding Interplanetary Coronal Mass Ejection (magnetic cloud)."
-        ),
-        "Probable IP Shock": (
-            "An abrupt hourly velocity jump (dV/dt >= 70 km/s) paired with compressed proton density "
-            "(Np >= 15 cm^-3) indicates an Interplanetary Shock front propagating ahead of fast solar ejecta."
-        ),
-        "Probable HSS": (
-            "Sustained high flow speed (Vsw >= 600 km/s) combined with low-density plasma (Np < 10 cm^-3) "
-            "is characteristic of a coronal-hole High-Speed Solar Wind Stream."
-        ),
-        "Probable SIR/CIR": (
-            "Simultaneous density compression (Np >= 15 cm^-3) and magnetic enhancement (B >= 10 nT) "
-            "reflect a Stream Interaction Region where fast solar wind overtakes slower ambient wind."
-        ),
+    st.write("")
+    reasons = {
+        "Probable ICME": "Strong magnetic field (B >= 15 nT), deep southward Bz (<= -10 nT), and unusually cool plasma (Temp Ratio < 0.6) are the textbook signs of a Coronal Mass Ejection cloud.",
+        "Probable IP Shock": "A sharp jump in wind speed (>= 70 km/s in one hour) paired with compressed proton density (>= 15 /cm^3) points to a shock wave slamming into slower wind ahead of it.",
+        "Probable HSS": "Fast, sustained wind (>= 600 km/s) with thin, low-density plasma (< 10 /cm^3) matches a High-Speed Stream flowing out of a solar coronal hole.",
+        "Probable SIR/CIR": "Piled-up density (>= 15 /cm^3) and magnetic field (>= 10 nT) indicate fast wind compressing slower wind ahead of it.",
     }
-    basis_text = classification_basis.get(
+    why_text = reasons.get(
         ev["probable_type"],
-        "Multi-model consensus flagged strong multivariate deviations that span characteristics across "
-        "multiple heliophysical categories rather than a single canonical structure.",
+        "Multiple models agreed this window was strongly abnormal, with mixed traits across standard solar wind event categories.",
     )
 
     if ev["min_Dst_plus6h"] <= -100:
-        impact_text = (
-            f"<b>Intense Geomagnetic Storm:</b> Ring-current intensity dropped to <b>Dst = {int(ev['min_Dst_plus6h'])} nT</b> "
-            f"(within +6 hrs of interval end). Storms of this class can increase low-Earth-orbit satellite drag, "
-            f"degrade GNSS accuracy, induce power-grid currents, and expand auroral visibility toward mid-latitudes."
-        )
+        impact = f"<b>Intense Storm:</b> Earth's magnetic field dropped to <b>Dst = {int(ev['min_Dst_plus6h'])} nT</b>. Storms at this level can increase satellite drag, disrupt GPS signals, stress power grids, and bring auroras to much lower latitudes."
     elif ev["min_Dst_plus6h"] <= -50:
-        impact_text = (
-            f"<b>Moderate Geomagnetic Storm:</b> Produced a clear magnetospheric disturbance of "
-            f"<b>Dst = {int(ev['min_Dst_plus6h'])} nT</b>, consistent with elevated high-latitude auroral currents "
-            f"and minor high-frequency radio propagation disturbances."
-        )
+        impact = f"<b>Moderate Storm:</b> Caused a clear dip to <b>Dst = {int(ev['min_Dst_plus6h'])} nT</b>, typical of high-latitude auroras and minor radio interference."
     else:
-        impact_text = (
-            f"<b>Weak / Non-Geoeffective Response:</b> Despite notable interplanetary anomalies, "
-            f"<b>Dst remained at {int(ev['min_Dst_plus6h'])} nT</b>. This typically occurs when IMF orientation "
-            f"stays predominantly northward (Bz > 0), limiting magnetospheric reconnection."
-        )
+        impact = f"<b>Minimal Earth Impact:</b> Even though the solar wind was unusual, <b>Dst stayed at {int(ev['min_Dst_plus6h'])} nT</b>—usually because Bz did not stay southward long enough."
 
     b1, b2, b3 = st.columns(3)
     with b1:
         st.markdown(
-            f"<div class='analytical-card'><div class='card-header'>1. Temporal & Consensus Profile</div>"
-            f"Spanned <b>{ev['start_time'].strftime('%Y-%m-%d %H:%M UTC')}</b> to "
-            f"<b>{ev['end_time'].strftime('%Y-%m-%d %H:%M UTC')}</b> ({int(ev['duration_hrs'])} hrs). "
-            f"Peak composite anomaly score reached <b>{ev['peak_ensemble']:.3f}</b> with up to "
-            f"<b>{int(ev['max_votes'])} of 4</b> models flagging concurrently.</div>",
+            f"<div class='info-card'><div class='info-card-title'>1. What Happened</div>"
+            f"Ran from <b>{ev['start_time'].strftime('%b %d, %Y %H:%M UTC')}</b> to "
+            f"<b>{ev['end_time'].strftime('%b %d, %Y %H:%M UTC')}</b> ({int(ev['duration_hrs'])} hrs). "
+            f"Reached a peak anomaly score of <b>{ev['peak_ensemble']:.3f}</b> with <b>{int(ev['max_votes'])}/4</b> models flagging it.</div>",
             unsafe_allow_html=True,
         )
     with b2:
         st.markdown(
-            f"<div class='analytical-card'><div class='card-header'>2. Physical Classification Basis</div>"
-            f"Assigned Category: <b>{ev['probable_type']}</b>. {basis_text}</div>",
+            f"<div class='info-card'><div class='info-card-title'>2. Why This Classification</div>"
+            f"Classified as <b>{ev['probable_type']}</b>. {why_text}</div>",
             unsafe_allow_html=True,
         )
     with b3:
         st.markdown(
-            f"<div class='analytical-card'><div class='card-header'>3. Magnetospheric Impact</div>"
-            f"{impact_text}</div>",
+            f"<div class='info-card'><div class='info-card-title'>3. Earth Impact</div>"
+            f"{impact}</div>",
             unsafe_allow_html=True,
         )
 
@@ -540,16 +517,16 @@ elif page == "3. Event Diagnostics":
         rows=2,
         cols=1,
         shared_xaxes=True,
-        vertical_spacing=0.09,
+        vertical_spacing=0.10,
         subplot_titles=(
-            "Magnetic & Thermal Drivers: B (Amber), Bz GSM (Crimson) & Lopez Ratio Tp/Tp_exp (Green, Right Axis)",
-            "Magnetospheric Coupling: Dst Index (Violet) vs Southward Electric Field Ey (Cyan, Right Axis)",
+            "Solar Wind Drivers: Field B (Amber), Bz (Red) & Temperature Ratio (Green, Right Axis)",
+            "Earth Response: Dst Index (Purple) vs Southward Electric Field Ey (Blue, Right Axis)",
         ),
         specs=[[{"secondary_y": True}], [{"secondary_y": True}]],
     )
-    fig_ev.add_trace(go.Scatter(x=ev_df.index, y=ev_df["B"], name="B (nT)", line=dict(color="#F59E0B")), row=1, col=1, secondary_y=False)
-    fig_ev.add_trace(go.Scatter(x=ev_df.index, y=ev_df["Bz"], name="Bz GSM (nT)", line=dict(color="#F43F5E")), row=1, col=1, secondary_y=False)
-    fig_ev.add_trace(go.Scatter(x=ev_df.index, y=ev_df["Tp_ratio"], name="Tp / Tp_exp", line=dict(color="#34D399", dash="dot")), row=1, col=1, secondary_y=True)
+    fig_ev.add_trace(go.Scatter(x=ev_df.index, y=ev_df["B"], name="Total B (nT)", line=dict(color="#F59E0B")), row=1, col=1, secondary_y=False)
+    fig_ev.add_trace(go.Scatter(x=ev_df.index, y=ev_df["Bz"], name="Bz (nT)", line=dict(color="#F43F5E")), row=1, col=1, secondary_y=False)
+    fig_ev.add_trace(go.Scatter(x=ev_df.index, y=ev_df["Tp_ratio"], name="Temp Ratio", line=dict(color="#10B981", dash="dot")), row=1, col=1, secondary_y=True)
 
     fig_ev.add_trace(go.Scatter(x=ev_df.index, y=ev_df["Dst"], name="Dst (nT)", line=dict(color="#A78BFA", width=2.2)), row=2, col=1, secondary_y=False)
     fig_ev.add_trace(go.Scatter(x=ev_df.index, y=ev_df["Ey_south"], name="Southward Ey (mV/m)", line=dict(color="#38BDF8", width=1.6)), row=2, col=1, secondary_y=True)
@@ -558,332 +535,221 @@ elif page == "3. Event Diagnostics":
         fig_ev.add_vrect(
             x0=ev["start_time"],
             x1=ev["end_time"],
-            fillcolor="rgba(244, 63, 94, 0.14)",
+            fillcolor="rgba(244, 63, 94, 0.13)",
             line_width=1,
             line_color="rgba(244, 63, 94, 0.45)",
             row=r_i,
             col=1,
         )
 
-    fig_ev.update_layout(height=530, template="plotly_dark", hovermode="x unified")
+    style_plotly(fig_ev, height=520)
     st.plotly_chart(fig_ev, use_container_width=True)
 
     if len(ev_core) > 0:
-        st.subheader("Per-Model Detection Coverage Within Selected Interval")
-        m_cols = st.columns(4)
-        model_meta = [
-            ("Mahalanobis Distance", "flag_mahal"),
-            ("Isolation Forest", "flag_iforest"),
-            ("Local Outlier Factor", "flag_lof"),
-            ("MLP Autoencoder", "flag_ae"),
-        ]
-        for col_widget, (m_label, m_col) in zip(m_cols, model_meta):
-            hrs_flagged = int(ev_core[m_col].sum())
-            pct_flagged = 100.0 * hrs_flagged / len(ev_core)
-            col_widget.metric(m_label, f"{hrs_flagged} / {len(ev_core)} hrs", f"{pct_flagged:.1f}% coverage")
+        st.markdown("<div class='sec-title'>How Each Model Responded During This Event</div>", unsafe_allow_html=True)
+        mc = st.columns(4)
+        for widget, (lbl, col_k) in zip(
+            mc,
+            [
+                ("Mahalanobis (Stats)", "flag_mahal"),
+                ("Isolation Forest (ML)", "flag_iforest"),
+                ("Local Outlier Factor (ML)", "flag_lof"),
+                ("Autoencoder (Neural)", "flag_ae"),
+            ],
+        ):
+            hrs = int(ev_core[col_k].sum())
+            pct = 100.0 * hrs / len(ev_core)
+            widget.metric(lbl, f"{hrs} / {len(ev_core)} hrs", f"{pct:.0f}% of interval")
 
 # ---------------------------------------------------------
-# PAGE 4: MODEL & LEAD-TIME EVALUATION
+# TAB 3: MODELS & LEAD-TIME
 # ---------------------------------------------------------
-elif page == "4. Model & Lead-Time Evaluation":
-    st.title("Model Comparison & Geoeffective Lead-Time Analysis")
-    st.markdown(
-        "<div class='section-caption'>Quantitative comparison of statistical vs. machine learning anomaly "
-        "detectors and cross-correlation analysis of magnetospheric response lag.</div>",
-        unsafe_allow_html=True,
-    )
-
+with tab_models:
     colA, colB = st.columns(2)
     with colA:
-        st.subheader("Pairwise Model Agreement (Jaccard Index)")
-        pretty_names = {
-            "flag_mahal": "Mahalanobis",
-            "flag_iforest": "Isolation Forest",
-            "flag_lof": "LOF",
-            "flag_ae": "MLP Autoencoder",
-        }
-        jac_pretty = jac.rename(index=pretty_names, columns=pretty_names)
-        fig_hm = px.imshow(
-            jac_pretty,
-            text_auto=".3f",
-            color_continuous_scale="Tealgrn",
-            zmin=0,
-            zmax=1,
-            aspect="auto",
-        )
-        fig_hm.update_layout(height=380, template="plotly_dark", margin=dict(l=20, r=20, t=30, b=20))
+        st.markdown("<div class='sec-title'>Model Agreement (Jaccard Overlap)</div>", unsafe_allow_html=True)
+        st.markdown("<div class='sec-desc'>How often any two models flag the exact same hours (0 = no overlap, 1 = identical).</div>", unsafe_allow_html=True)
+        pretty = {"flag_mahal": "Mahalanobis", "flag_iforest": "IsoForest", "flag_lof": "LOF", "flag_ae": "Autoencoder"}
+        jac_p = jac.rename(index=pretty, columns=pretty)
+        fig_hm = px.imshow(jac_p, text_auto=".3f", color_continuous_scale="Tealgrn", zmin=0, zmax=1, aspect="auto")
+        style_plotly(fig_hm, height=370)
+        fig_hm.update_layout(hovermode="closest")
         st.plotly_chart(fig_hm, use_container_width=True)
         st.markdown(
-            "<div class='banner-moderate'><b>Comparative Finding:</b> Pairwise Jaccard indices range from "
-            "<b>0.231 to 0.527</b>. Mahalanobis Distance and Isolation Forest exhibit the highest concordance (0.527) "
-            "on global multivariate extremes, while LOF isolates localized density anomalies with lower overlap—validating "
-            "that a multi-paradigm ensemble reduces single-model blind spots.</div>",
+            "<div class='verdict v-moderate'><b>Key Takeaway:</b> Mahalanobis and Isolation Forest agree most strongly "
+            "(<b>0.527</b>) on big global storms, while LOF has lower overlap (<b>0.23–0.31</b>) because it catches "
+            "localized anomalies. Combining all four reduces single-model blind spots.</div>",
             unsafe_allow_html=True,
         )
 
     with colB:
-        st.subheader("0–12 Hour Geoeffective Lag Cross-Correlation")
+        st.markdown("<div class='sec-title'>Storm Warning Lead-Time (0–12 hr Lag)</div>", unsafe_allow_html=True)
+        st.markdown("<div class='sec-desc'>Correlation between solar wind drivers and Earth's Dst index hours later.</div>", unsafe_allow_html=True)
         fig_lag = go.Figure()
-        fig_lag.add_trace(go.Scatter(x=lag["lag_hours"], y=lag["Newell_vs_Dst"], mode="lines+markers", name="Newell Coupling vs Dst", line=dict(color="#38BDF8")))
-        fig_lag.add_trace(go.Scatter(x=lag["lag_hours"], y=lag["Ey_south_vs_Dst"], mode="lines+markers", name="Southward Ey vs Dst", line=dict(color="#F43F5E")))
-        fig_lag.add_trace(go.Scatter(x=lag["lag_hours"], y=lag["Ensemble_vs_Dst"], mode="lines+markers", name="4-Model Ensemble vs Dst", line=dict(color="#34D399")))
-        fig_lag.update_layout(
-            height=380,
-            template="plotly_dark",
-            xaxis_title="Lag After Solar Wind Driver Arrival (Hours)",
-            yaxis_title="Pearson Correlation Coefficient (r)",
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-            margin=dict(l=40, r=20, t=30, b=40),
-        )
+        fig_lag.add_trace(go.Scatter(x=lag["lag_hours"], y=lag["Newell_vs_Dst"], mode="lines+markers", name="Newell Coupling", line=dict(color="#38BDF8", width=2)))
+        fig_lag.add_trace(go.Scatter(x=lag["lag_hours"], y=lag["Ey_south_vs_Dst"], mode="lines+markers", name="Southward Ey", line=dict(color="#F43F5E", width=2)))
+        fig_lag.add_trace(go.Scatter(x=lag["lag_hours"], y=lag["Ensemble_vs_Dst"], mode="lines+markers", name="4-Model Ensemble", line=dict(color="#10B981", width=2)))
+        style_plotly(fig_lag, height=370)
+        fig_lag.update_layout(xaxis_title="Hours After Solar Wind Arrival", yaxis_title="Correlation with Dst (r)")
         st.plotly_chart(fig_lag, use_container_width=True)
         st.markdown(
-            "<div class='banner-moderate'><b>Lead-Time Finding:</b> Direct reconnection proxies (<b>Southward Ey</b> "
-            "and <b>Newell Coupling</b>) reach peak negative correlation with Dst at a <b>+2 hour lag</b> (r = -0.60 to -0.61), "
-            "reflecting ring-current buildup time, whereas the broad multivariate ensemble sustains correlation out to "
-            "<b>+6 to +7 hours</b>.</div>",
+            "<div class='verdict v-moderate'><b>Key Takeaway:</b> Direct magnetic drivers (<b>Southward Ey</b> & "
+            "<b>Newell Coupling</b>) correlate strongest with Dst at a <b>+2 hour lag</b> (r = -0.60 to -0.61), "
+            "meaning Earth's storm peak typically hits ~2 hours after the solar wind driver arrives.</div>",
             unsafe_allow_html=True,
         )
 
-    st.divider()
-    st.subheader("Detected Event Taxonomy Distribution")
-    type_counts = cat["probable_type"].value_counts().reset_index()
-    type_counts.columns = ["Classification", "Interval Count"]
-    fig_bar = px.bar(
-        type_counts,
-        x="Classification",
-        y="Interval Count",
-        color="Classification",
-        text="Interval Count",
-    )
-    fig_bar.update_layout(height=320, template="plotly_dark", showlegend=False)
+    st.write("")
+    st.markdown("<div class='sec-title'>Detected Event Types Breakdown</div>", unsafe_allow_html=True)
+    tc = cat["probable_type"].value_counts().reset_index()
+    tc.columns = ["Event Type", "Count"]
+    fig_bar = px.bar(tc, x="Event Type", y="Count", color="Event Type", text="Count", color_discrete_sequence=["#38BDF8", "#F43F5E", "#10B981", "#F59E0B", "#A78BFA"])
+    style_plotly(fig_bar, height=300)
+    fig_bar.update_layout(showlegend=False, hovermode="closest")
     st.plotly_chart(fig_bar, use_container_width=True)
 
 # ---------------------------------------------------------
-# PAGE 5: ANOMALOUS INTERVAL CATALOGUE
+# TAB 4: CATALOGUE & DATA SUMMARY (EDA)
 # ---------------------------------------------------------
-elif page == "5. Anomalous Interval Catalogue":
-    st.title("Catalogue of Continuous Anomalous Intervals")
-    st.markdown(
-        "<div class='section-caption'>Filter all 166 detected continuous intervals by geomagnetic severity, "
-        "physical classification, and model consensus level. Export any filtered subset to CSV.</div>",
-        unsafe_allow_html=True,
-    )
+with tab_data:
+    st.markdown("<div class='sec-title'>Detected Event Catalogue</div>", unsafe_allow_html=True)
+    st.markdown("<div class='sec-desc'>Filter all 166 continuous storm intervals and export the active table to CSV.</div>", unsafe_allow_html=True)
 
     f1, f2, f3, f4 = st.columns([2, 2, 1.2, 1])
-    sev_filter = f1.multiselect(
-        "Geomagnetic Severity",
-        sorted(cat["severity"].unique()),
-        default=list(sorted(cat["severity"].unique())),
-    )
-    type_filter = f2.multiselect(
-        "Physical Classification",
-        sorted(cat["probable_type"].unique()),
-        default=list(sorted(cat["probable_type"].unique())),
-    )
-    min_votes_filter = f3.selectbox("Min Model Votes", [2, 3, 4], index=0)
+    sev_f = f1.multiselect("Storm Severity", sorted(cat["severity"].unique()), default=list(sorted(cat["severity"].unique())))
+    type_f = f2.multiselect("Event Type", sorted(cat["probable_type"].unique()), default=list(sorted(cat["probable_type"].unique())))
+    vote_f = f3.selectbox("Minimum Model Votes", [2, 3, 4], index=0)
 
     cat_view = cat[
-        cat["severity"].isin(sev_filter)
-        & cat["probable_type"].isin(type_filter)
-        & (cat["max_votes"] >= min_votes_filter)
+        cat["severity"].isin(sev_f)
+        & cat["probable_type"].isin(type_f)
+        & (cat["max_votes"] >= vote_f)
     ].copy().sort_values("min_Dst_plus6h")
 
-    csv_bytes = cat_view.to_csv(index=False).encode("utf-8")
     f4.write("")
     f4.write("")
     f4.download_button(
-        "Export Filtered CSV",
-        data=csv_bytes,
-        file_name="solar_wind_anomalous_intervals.csv",
+        "Download CSV",
+        data=cat_view.to_csv(index=False).encode("utf-8"),
+        file_name="solar_wind_anomalies.csv",
         mime="text/csv",
     )
 
-    if cat_view.empty:
-        st.info("No anomalous intervals match the active filter combination.")
-    else:
-        display_cols = [
-            "start_time", "end_time", "duration_hrs", "max_votes",
-            "max_Vsw", "max_Np", "max_B", "min_Bz", "min_Tp_ratio",
-            "min_Dst_plus6h", "severity", "probable_type",
-        ]
-        st.dataframe(
-            cat_view[display_cols].rename(columns={
-                "start_time": "Start (UTC)",
-                "end_time": "End (UTC)",
-                "duration_hrs": "Duration (hrs)",
-                "max_votes": "Votes (/4)",
-                "max_Vsw": "Max Vsw (km/s)",
-                "max_Np": "Max Np (cm^-3)",
-                "max_B": "Max B (nT)",
-                "min_Bz": "Min Bz (nT)",
-                "min_Tp_ratio": "Min Tp/Tp_exp",
-                "min_Dst_plus6h": "Min Dst +6h (nT)",
-                "severity": "Geomagnetic Severity",
-                "probable_type": "Classification",
-            }),
-            use_container_width=True,
-            hide_index=True,
-            height=520,
-        )
-
-# ---------------------------------------------------------
-# PAGE 6: APPENDIX & TERMINOLOGY GUIDE
-# ---------------------------------------------------------
-elif page == "6. Appendix & Terminology Guide":
-    st.title("Appendix: Scientific & Machine Learning Terminology Guide")
-    st.markdown(
-        "<div class='section-caption'>Plain-language reference explaining every physical parameter, "
-        "heliospheric structure, geomagnetic index, and anomaly detection model used in this study.</div>",
-        unsafe_allow_html=True,
+    disp_cols = [
+        "start_time", "end_time", "duration_hrs", "max_votes",
+        "max_Vsw", "max_Np", "max_B", "min_Bz", "min_Tp_ratio",
+        "min_Dst_plus6h", "severity", "probable_type",
+    ]
+    st.dataframe(
+        cat_view[disp_cols].rename(columns={
+            "start_time": "Start (UTC)",
+            "end_time": "End (UTC)",
+            "duration_hrs": "Hours",
+            "max_votes": "Votes /4",
+            "max_Vsw": "Peak Vsw",
+            "max_Np": "Peak Np",
+            "max_B": "Peak B",
+            "min_Bz": "Min Bz",
+            "min_Tp_ratio": "Temp Ratio",
+            "min_Dst_plus6h": "Min Dst (+6h)",
+            "severity": "Severity",
+            "probable_type": "Type",
+        }),
+        use_container_width=True,
+        hide_index=True,
+        height=400,
     )
 
-    a_tab1, a_tab2, a_tab3, a_tab4 = st.tabs([
-        "Core Solar Wind Parameters",
-        "Derived Physics & Indices",
-        "Space Weather Structures",
-        "Statistical & ML Methods",
-    ])
+    st.divider()
+    st.markdown("<div class='sec-title'>Dataset Summary & Exploratory Data Analysis (EDA)</div>", unsafe_allow_html=True)
+    st.markdown("<div class='sec-desc'>Baseline statistics, value distributions, and correlations across the 33,204 cleaned hourly observations.</div>", unsafe_allow_html=True)
 
-    with a_tab1:
-        c1, c2 = st.columns(2)
-        with c1:
-            st.markdown(
-                "<div class='analytical-card'><div class='card-header'>Solar Wind Bulk Velocity (Vsw, km/s)</div>"
-                "The speed at which charged plasma streams outward from the Sun toward Earth. Typical ambient "
-                "solar wind travels around 350–450 km/s. Speeds above 600–1,000 km/s signal major solar eruptions "
-                "or fast streams from coronal holes.</div>",
-                unsafe_allow_html=True,
-            )
-            st.markdown(
-                "<div class='analytical-card'><div class='card-header'>Proton Number Density (Np, cm^-3)</div>"
-                "The number of protons packed into each cubic centimeter of space. Quiet solar wind averages "
-                "around 3–7 protons/cm^3. Sudden spikes above 15–40 protons/cm^3 typically mark compressed shock fronts.</div>",
-                unsafe_allow_html=True,
-            )
-            st.markdown(
-                "<div class='analytical-card'><div class='card-header'>Proton Temperature (Tp, Kelvin)</div>"
-                "Measures the thermal energy of the solar wind plasma. Normally, faster wind is hotter. "
-                "When fast wind is unexpectedly cold, it strongly suggests a magnetically insulated solar eruption (ICME).</div>",
-                unsafe_allow_html=True,
-            )
-        with c2:
-            st.markdown(
-                "<div class='analytical-card'><div class='card-header'>IMF Magnitude (B, nanoTesla)</div>"
-                "The total strength of the Interplanetary Magnetic Field carried outward by the solar wind. "
-                "Normal values sit near 4–7 nT; severe magnetic clouds can push B above 20–60 nT.</div>",
-                unsafe_allow_html=True,
-            )
-            st.markdown(
-                "<div class='analytical-card'><div class='card-header'>North-South Magnetic Field (Bz GSM, nT)</div>"
-                "The north-south component of the solar wind's magnetic field measured in Geocentric Solar Magnetospheric "
-                "(GSM) coordinates. Earth's magnetic shield points northward; when solar wind Bz turns strongly negative "
-                "(southward), the two fields reconnect and funnel massive energy into Earth's upper atmosphere.</div>",
-                unsafe_allow_html=True,
-            )
+    eda_cols = ["Vsw", "Np", "Tp", "B", "Bz", "P_dyn", "Dst"]
+    eda_labels = {
+        "Vsw": "Wind Speed Vsw (km/s)",
+        "Np": "Proton Density Np (/cm^3)",
+        "Tp": "Proton Temp Tp (K)",
+        "B": "Total Field B (nT)",
+        "Bz": "North-South Bz (nT)",
+        "P_dyn": "Flow Pressure (nPa)",
+        "Dst": "Dst Index (nT)",
+    }
 
-    with a_tab2:
-        c1, c2 = st.columns(2)
-        with c1:
-            st.markdown(
-                "<div class='analytical-card'><div class='card-header'>Dynamic Flow Pressure (P_dyn, nPa)</div>"
-                "Measures the physical push of the solar wind slamming against Earth's magnetosphere "
-                "(proportional to density times velocity squared). High pressure compresses Earth's magnetic boundary inward.</div>",
-                unsafe_allow_html=True,
-            )
-            st.markdown(
-                "<div class='analytical-card'><div class='card-header'>Southward Electric Field (Ey, mV/m)</div>"
-                "Calculated as -Vsw * Bz when Bz is negative. It quantifies how fast solar wind energy is being "
-                "injected into Earth's magnetosphere via magnetic reconnection.</div>",
-                unsafe_allow_html=True,
-            )
-            st.markdown(
-                "<div class='analytical-card'><div class='card-header'>Lopez Temperature Ratio (Tp / Tp_exp)</div>"
-                "Compares actual measured proton temperature against the temperature normally expected for that wind speed. "
-                "A ratio below 0.5 indicates abnormally cool plasma—a classic diagnostic for ICME magnetic clouds.</div>",
-                unsafe_allow_html=True,
-            )
-        with c2:
-            st.markdown(
-                "<div class='analytical-card'><div class='card-header'>Newell Coupling Function</div>"
-                "A widely used heliophysics formula combining wind speed and southward magnetic field strength "
-                "(Vsw^(4/3) * |Bz_south|^(2/3)) to estimate the rate of magnetic flux transfer into Earth's magnetosphere.</div>",
-                unsafe_allow_html=True,
-            )
-            st.markdown(
-                "<div class='analytical-card'><div class='card-header'>Disturbance Storm Time Index (Dst, nT)</div>"
-                "An hourly index from WDC Kyoto measuring the strength of the equatorial ring current around Earth. "
-                "Quiet conditions hover near 0 nT; moderate storms drop between -50 and -100 nT; intense storms drop below -100 nT.</div>",
-                unsafe_allow_html=True,
-            )
+    summary_rows = []
+    for c in eda_cols:
+        s = df[c]
+        summary_rows.append({
+            "Parameter": eda_labels[c],
+            "Mean": round(s.mean(), 2),
+            "Median": round(s.median(), 2),
+            "Std Dev": round(s.std(), 2),
+            "Min": round(s.min(), 2),
+            "95th Pct": round(s.quantile(0.95), 2),
+            "Max": round(s.max(), 2),
+        })
+    st.dataframe(pd.DataFrame(summary_rows), use_container_width=True, hide_index=True)
 
-    with a_tab3:
-        c1, c2 = st.columns(2)
-        with c1:
-            st.markdown(
-                "<div class='analytical-card'><div class='card-header'>ICME (Interplanetary Coronal Mass Ejection)</div>"
-                "A massive cloud of magnetized plasma blasted off the Sun. At Earth, ICMEs appear as high magnetic "
-                "field strength (B), strong rotating or southward Bz, and abnormally cool plasma (low Tp/Tp_exp). "
-                "They drive the most severe geomagnetic storms.</div>",
-                unsafe_allow_html=True,
-            )
-            st.markdown(
-                "<div class='analytical-card'><div class='card-header'>Interplanetary Shock (IP Shock)</div>"
-                "A sudden, sharp jump in solar wind speed, density, temperature, and magnetic field occurring when "
-                "a fast disturbance plows through slower ambient wind ahead of it faster than local wave speeds.</div>",
-                unsafe_allow_html=True,
-            )
-        with c2:
-            st.markdown(
-                "<div class='analytical-card'><div class='card-header'>HSS (High-Speed Solar Wind Stream)</div>"
-                "Long-lasting streams of fast (>600 km/s), hot, low-density plasma escaping from open magnetic "
-                "regions on the Sun called coronal holes. They often produce recurring moderate storms every 27 days.</div>",
-                unsafe_allow_html=True,
-            )
-            st.markdown(
-                "<div class='analytical-card'><div class='card-header'>SIR / CIR (Stream Interaction Region)</div>"
-                "A compressed boundary region created when a High-Speed Stream catches up with slower solar wind ahead "
-                "of it, piling up proton density and magnetic field strength right before the fast wind arrives.</div>",
-                unsafe_allow_html=True,
-            )
+    st.write("")
+    e1, e2 = st.columns([1.15, 1])
+    with e1:
+        pick_p = st.selectbox("Inspect Parameter Distribution:", eda_cols, format_func=lambda x: eda_labels[x])
+        fig_h = px.histogram(df, x=pick_p, nbins=65, color_discrete_sequence=["#38BDF8"], opacity=0.85)
+        med = df[pick_p].median()
+        fig_h.add_vline(x=med, line_dash="dash", line_color="#10B981", annotation_text=f"Median: {med:.1f}")
+        style_plotly(fig_h, height=340)
+        fig_h.update_layout(xaxis_title=eda_labels[pick_p], yaxis_title="Hours", hovermode="closest")
+        st.plotly_chart(fig_h, use_container_width=True)
 
-    with a_tab4:
-        c1, c2 = st.columns(2)
-        with c1:
-            st.markdown(
-                "<div class='analytical-card'><div class='card-header'>Why Unsupervised Learning?</div>"
-                "Continuous historical spacecraft telemetry does not come with exhaustive hour-by-hour ground-truth "
-                "anomaly labels. Unsupervised methods learn normal solar wind structure directly from the data and "
-                "flag observations that deviate significantly from typical behavior.</div>",
-                unsafe_allow_html=True,
-            )
-            st.markdown(
-                "<div class='analytical-card'><div class='card-header'>Mahalanobis Distance (Statistical)</div>"
-                "Measures how far an observation sits from the center of normal data while accounting for correlations "
-                "between variables. Ledoit-Wolf covariance shrinkage prevents extreme storms from skewing the baseline.</div>",
-                unsafe_allow_html=True,
-            )
-            st.markdown(
-                "<div class='analytical-card'><div class='card-header'>Isolation Forest (Tree-Based ML)</div>"
-                "Builds random decision trees that partition the feature space. Rare storm hours sit isolated from "
-                "normal data clusters and therefore require far fewer splits to separate.</div>",
-                unsafe_allow_html=True,
-            )
-        with c2:
-            st.markdown(
-                "<div class='analytical-card'><div class='card-header'>Local Outlier Factor (Density-Based ML)</div>"
-                "Compares how densely packed a data point's neighborhood is relative to its 30 nearest neighbors. "
-                "It excels at catching localized structural anomalies that global distance thresholds miss.</div>",
-                unsafe_allow_html=True,
-            )
-            st.markdown(
-                "<div class='analytical-card'><div class='card-header'>MLP Autoencoder (Neural Network)</div>"
-                "A bottleneck neural network (8-4-8 neurons) trained to compress and reconstruct normal solar wind "
-                "states. When a storm breaks normal physical correlations, the reconstruction error spikes sharply.</div>",
-                unsafe_allow_html=True,
-            )
-            st.markdown(
-                "<div class='analytical-card'><div class='card-header'>Jaccard Similarity & Ensemble Consensus</div>"
-                "Jaccard Index measures the overlap between two models' flagged hours (intersection divided by union). "
-                "Consensus voting requires at least 2 of 4 models to agree before marking an hour anomalous, cutting false alarms.</div>",
-                unsafe_allow_html=True,
-            )
+    with e2:
+        st.write("")
+        st.write("")
+        fig_c = px.imshow(df[eda_cols].corr(), text_auto=".2f", color_continuous_scale="RdBu_r", zmin=-1, zmax=1, aspect="auto")
+        style_plotly(fig_c, height=375)
+        fig_c.update_layout(title="Parameter Correlation Matrix", hovermode="closest")
+        st.plotly_chart(fig_c, use_container_width=True)
+
+# ---------------------------------------------------------
+# TAB 5: GLOSSARY (SIMPLE TERMS)
+# ---------------------------------------------------------
+with tab_glossary:
+    st.markdown("<div class='sec-title'>Plain-English Terminology Guide</div>", unsafe_allow_html=True)
+    st.markdown("<div class='sec-desc'>Quick reference explaining every solar wind measurement, storm type, and detection model without heavy jargon.</div>", unsafe_allow_html=True)
+
+    g1, g2 = st.columns(2)
+    with g1:
+        st.markdown(
+            "<div class='info-card'><div class='info-card-title'>Solar Wind Measurements</div>"
+            "<b>Wind Speed (Vsw):</b> How fast plasma leaves the Sun. Normal is 350–450 km/s; storms push past 600–1,000 km/s.<br><br>"
+            "<b>Proton Density (Np):</b> How tightly packed the particles are. Sudden spikes usually mean a shock front.<br><br>"
+            "<b>Proton Temperature (Tp):</b> Heat of the plasma. Normally fast wind is hot; unexpectedly cool fast wind signals a solar eruption cloud (ICME).<br><br>"
+            "<b>Total Magnetic Field (B):</b> Overall magnetic strength carried by the wind. Above 15 nT is strongly elevated.<br><br>"
+            "<b>North-South Field (Bz):</b> The main storm switch. When Bz turns strongly negative (southward), it connects with Earth's magnetic shield and triggers storms.</div>",
+            unsafe_allow_html=True,
+        )
+        st.markdown(
+            "<div class='info-card'><div class='info-card-title'>Space Weather Events</div>"
+            "<b>ICME (Coronal Mass Ejection):</b> A huge magnetized plasma cloud blasted from the Sun. Causes the strongest geomagnetic storms.<br><br>"
+            "<b>Interplanetary Shock (IP Shock):</b> A sudden jump in speed and density when fast plasma slams into slower wind ahead of it.<br><br>"
+            "<b>High-Speed Stream (HSS):</b> Long-lasting fast, low-density wind escaping from coronal holes on the Sun.<br><br>"
+            "<b>SIR / CIR:</b> A compressed pile-up region formed where a fast stream catches up to slow wind.</div>",
+            unsafe_allow_html=True,
+        )
+
+    with g2:
+        st.markdown(
+            "<div class='info-card'><div class='info-card-title'>Earth Impact & Derived Metrics</div>"
+            "<b>Dst Index:</b> Measures how disturbed Earth's magnetic field is. Near 0 is quiet; below -50 nT is a moderate storm; below -100 nT is an intense storm.<br><br>"
+            "<b>Southward Electric Field (Ey):</b> Measures how fast solar wind energy is entering Earth's magnetosphere when Bz is negative.<br><br>"
+            "<b>Newell Coupling:</b> A standard physics formula combining wind speed and southward Bz to estimate energy transfer into Earth's magnetic field.<br><br>"
+            "<b>Temperature Ratio (Tp / Tp_exp):</b> Compares actual temperature to what's expected for that wind speed. Below 0.5 strongly indicates an ICME.</div>",
+            unsafe_allow_html=True,
+        )
+        st.markdown(
+            "<div class='info-card'><div class='info-card-title'>How the 4 Models Work (Unsupervised)</div>"
+            "<i>Because spacecraft data has no pre-labeled anomaly column, all four models learn normal behavior automatically:</i><br><br>"
+            "<b>Mahalanobis (Stats):</b> Measures how far an hour sits from normal while accounting for how variables move together.<br><br>"
+            "<b>Isolation Forest (ML):</b> Splits data with random trees; rare storms stand apart and get isolated quickly.<br><br>"
+            "<b>Local Outlier Factor (ML):</b> Compares each hour to its 30 closest neighbors to catch subtle local anomalies.<br><br>"
+            "<b>Autoencoder (Neural Net):</b> Learns to reconstruct normal solar wind; when a storm breaks normal patterns, reconstruction error spikes.</div>",
+            unsafe_allow_html=True,
+        )

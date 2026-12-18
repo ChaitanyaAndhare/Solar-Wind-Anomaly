@@ -151,3 +151,5 @@ streamlit run app.py
 
 
 * Newell, P. T., Sotirelis, T., Liou, K., Meng, C.-I., & Rich, F. J. (2007), *J. Geophys. Res.*, 112(A1), A01206
+
+* Zenodo DOI: 10.5281/zenodo.25392935

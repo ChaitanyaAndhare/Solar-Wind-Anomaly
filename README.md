@@ -84,18 +84,10 @@ Each detector is evaluated at a **4.0% contamination rate** (`1,329` hours per m
 
 | Detector | Paradigm | Key Highlights |
 | --- | --- | --- |
-| **Mahalanobis Distance** | Statistical (`Ledoit–Wolf` shrinkage) | Covariance-regularized global multivariate distance; high agreement with Isolation Forest (`0.527`) and MLP Autoencoder (`0.456`).|
-
- 
-| **Isolation Forest** | Tree-based ML (`250` trees) | Isolates sparse extreme observations via random splits; strong global storm concordance.|
-
- 
-| **Local Outlier Factor (LOF)** | Density-based ML (`k = 30`) | Captures localized density deviations missed by global extremes (Jaccard `0.231–0.309` with other models).|
-
- 
-| **MLP Autoencoder** | Reconstruction deep learning | Bottleneck network (`11-8-4-8-11`) flagging physical coupling violations via elevated reconstruction MSE.|
-
- 
+| **Mahalanobis Distance** | Statistical (`Ledoit–Wolf` shrinkage) | Covariance-regularized global multivariate distance; high agreement with Isolation Forest (`0.527`) and MLP Autoencoder (`0.456`). |
+| **Isolation Forest** | Tree-based ML (`250` trees) | Isolates sparse extreme observations via random splits; strong global storm concordance. |
+| **Local Outlier Factor (LOF)** | Density-based ML (`k = 30`) | Captures localized density deviations missed by global extremes (Jaccard `0.231–0.309` with other models). |
+| **MLP Autoencoder** | Reconstruction deep learning | Bottleneck network (`11-8-4-8-11`) flagging physical coupling violations via elevated reconstruction MSE. |
 
 Detected intervals are tagged against physical criteria for **Probable ICME**, **Probable IP Shock**, **Probable HSS**, and **Probable SIR/CIR**, and cross-checked against NOAA SWPC archives and the Richardson & Cane ICME Catalogue.
 
